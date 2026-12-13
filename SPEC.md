@@ -1,9 +1,8 @@
 # opensubos Specification, version 0.1 (draft)
 
-> Status: draft (checkpoint S1 of the ecosystem design `.agents/docs/2026-12-11-ecosystem-unified-design.md`
-> §5, §6, §24.5). Owner: the shared base repository (`luban-os/base`, `specs/opensubos`); until the first export
-> point it lives in xlings' split branch under `base/specs/opensubos`. The declarations (types and constants) are
-> one package, `opensubos`, that imports only the standard library; xlings and Luban link the same one.
+> Status: draft. Owner: OpenLifa (`openlifa/opensubos`). Implementations: Luban OS's base (`luban.subos`, the
+> instance model, the root format and the sandbox), xlings (interface A, the content table, scope and records) and
+> Luban (interface B, the presenters). The specification names no implementation; this paragraph is not part of it.
 
 ## 0. How to read this
 
@@ -120,7 +119,7 @@ started. [ENV-SANDBOX-UNAVAILABLE]
 | B presentation | the content owner calls the scope's owner | a new generation of the content table, to be made what processes see |
 | C delegation | a program inside an environment calls outside | an operation it cannot do, with its argv and three streams, judged by the environment's policy |
 
-6.1 **Interface A** is NDJSON over standard streams (the transport of `docs/specs/interface-ndjson-v1.md` §2 to §6).
+6.1 **Interface A** is NDJSON over standard streams (the transport of xlings' interface specification, `docs/specs/interface-ndjson-v1.md` §2 to §6).
 Every capability takes a `Scope` (chapter 9) and declares in its `outputSchema` the record kinds it emits
 (chapter 14). [CAPABILITY-RECORD-CONTRACT]
 
