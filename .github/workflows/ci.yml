@@ -1,0 +1,16 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  spec:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # SPEC.md against its own rules (§0): numbered chapters and clauses, a conformance case for
+      # every must.
+      - run: python3 tools/check_spec.py SPEC.md
