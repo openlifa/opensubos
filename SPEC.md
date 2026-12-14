@@ -273,8 +273,8 @@ same at every layer; a declaration comes before the selections of its layer. [SC
 
 | Table | Meaning | Read by |
 |---|---|---|
-| `[subos]` | the environment's identity: name, version, kind (`view` or `rootfs`) and a `rootfs`'s base | the content owner |
-| `[dependencies]` | packages and their version constraints, optionally per platform | the content owner |
+| `[subos]` | the environment's identity: name, version, kind (`view` or `rootfs`) and a `rootfs`'s base; `standalone` (11.6) | the content owner |
+| `[dependencies]` | packages and their version constraints, optionally per platform; `name = { path = "<file>" }` names an environment this one is built on (11.6) | the content owner |
 | `[envs]` | variables (chapter 12) | the content owner; presenters apply them |
 | `[runners]` | the runner per format | the content owner |
 | `[bindings]` | how a version is bound to what it depends on | the content owner |
@@ -290,6 +290,12 @@ closed (a declared policy, or the caller's request); a program it declares comes
 
 11.5 The content owner's own keys and the mapping of an older file are its own specification (xlings:
 `docs/specs/xlings-toml.md`).
+
+11.6 An environment may be built on others, each a file beside it. What it is built on contributes its packages, variables,
+runners, bindings and recipe sources, never its identity or its `[policy]`; the constraints on one package, from every file,
+must hold at once, and when none can the environment cannot be used, with each file and line named; the environment's own entry
+stands over what it is built on. A file that names no base is built on the project's default unless it says it stands alone
+(`[subos] standalone = true`). Each environment has a lock of its own. [SCOPE-VARIANT]
 
 ## 12. Variables
 
