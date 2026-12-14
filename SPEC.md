@@ -27,6 +27,13 @@
 | view (level) | `overlay`, `sandbox`, `root`, `machine` | the environment's owner |
 | kernel | the host's own, or another one in a machine | the environment's owner |
 
+1.1.1 Three words name the owners of an environment's parts. Its **content** (packages, versions, variables and
+their generations) is the content owner's, a package manager. Its **view** (how the content appears to a process:
+the `overlay` of shims, or a root) has a format and an executor that belong to the subsystem the environment is
+implemented by. A **system** (an environment of kind `rootfs`) has a lifecycle and a policy that belong to the
+program that manages systems. No program of one owner is named in the code of another: what an environment's owner
+is, and what it runs, is declared in its files.
+
 1.2 **Conformance levels.** An implementation conforms to one or more levels; each level has its group of cases.
 
 | Level | A process sees | Mechanism |
@@ -55,7 +62,7 @@ supports. [VIEW-KERNEL-EQ]
 |---|---|---|
 | `xlings.toml` (optional) | declaration (a person) | chapter 11 |
 | `.xlings.json` | content: selections and records | chapter 10 |
-| `instance.json` | environment: kind, presenter, creation facts | `schema` |
+| `instance.json` | environment: kind, owner, creation facts, `requires` | `schema` |
 | `policy.json` | environment: the policy | chapter 4 |
 | `usr`, `etc`, `generations/` | environment: a root's tree (kind `rootfs`) | chapter 8 |
 
@@ -65,8 +72,10 @@ program to upgrade. [SHARED-FORMAT-SCHEMA]
 2.3 An instance's user data (its home) is the user's: only a confirmed deletion of the instance removes it; derived
 state (payloads, shims, generations, registrations) may be rebuilt by any flow. [SUBOS-USERDATA-DELETE]
 
-2.4 `instance.json` names the **presenter**: `overlay` (the content owner writes shims itself) or the name of a
-presenter a package declares (chapter 6, interface B). The record must not contain a command. [PRESENTER-BY-NAME]
+2.4 `instance.json` declares the instance's `kind` (`view` or `rootfs`), its `owner` (the program that made it, used
+for what a person is told to run), and `requires`, the formats and presenters it needs at a version (opencaps'
+words); a reader that does not meet one refuses and names the program to upgrade. It may name a **presenter**, the
+extension of chapter 6 (interface B): a name a package declares, never a command. [PRESENTER-BY-NAME]
 
 ## 3. The content table
 
@@ -123,9 +132,15 @@ started. [ENV-SANDBOX-UNAVAILABLE]
 Every capability takes a `Scope` (chapter 9) and declares in its `outputSchema` the record kinds it emits
 (chapter 14). [CAPABILITY-RECORD-CONTRACT]
 
-6.2 **Interface B.** The content owner writes and numbers the generation, then runs the presenter and waits for it.
-A presenter is a short process; it must not call interface A (the caller of A is waiting on this change).
+6.2 **Presentation.** The program that changed an instance's content writes and numbers the next generation of its
+content table and has it made what processes see. For a view the subsystem implements (`overlay`, and a root of kind
+`rootfs`) that is the subsystem's own presenter, called in that program's process: no program of another product is
+started for it. [PRESENT-IN-PROCESS] A failed presentation leaves the previous generation in effect.
 [PRESENT-KEEPS-PREVIOUS]
+
+6.2.1 **Interface B** is the extension for a view the subsystem does not know. The content owner runs the presenter
+and waits for it. A presenter is a short process; it must not call interface A (the caller of A is waiting on this
+change).
 
 6.3 A presenter's command comes only from an installed package's declaration:
 `presents = { <name> = { command = { "${program}", "__present", "${scope}" } } }`. A project's scope is always
@@ -137,6 +152,22 @@ exit code. A request waiting for the owner's approval exits 75 with its id; a re
 
 6.5 **Versions.** Both directions state what they provide and need as opencaps capabilities and compare them in
 the handshake; an unmet need names the side to upgrade. [CAPS-HANDSHAKE]
+
+6.6 **The content port.** What an environment's verbs need of the content owner is one port, in operations of
+interface A: `install` and `remove` (a plan or packages into a scope), `select` (a version), `list` (a scope's
+packages and variables), `content_table` (a scope's table), `restore` (a scope's packages as a content generation, or
+as the record a root generation kept), `template_plan` (what an edition is made of), `run_in_domain` (a program run
+where an instance lives), `produce_domain` and `domain_check` (a home in a prefix domain), `write_carrier_home` (the
+home a carrier's guest holds). The content owner implements it in its own process or through interface A; the two
+implementations answer the same cases. [PORT-CONTENT-EQ]
+
+6.7 **The verbs.** An environment's verbs (create, remove, list, info, use, upgrade, diff, config, exec, start, stop,
+copy, and a root's rollback, history, boot and self-check) are one implementation in the subsystem, with the
+operation x kind x role table of 1.4 deciding each; a program that manages environments is a front end of it and does
+not drive another program's command line for them. [SERVICE-ONE-IMPL]
+
+6.8 **One writer.** A verb that writes an instance takes the instance's lock first, across programs; one that finds it
+taken says who holds it and does not wait without bound. A verb that only reads takes none. [INSTANCE-LOCK]
 
 ## 7. The format table
 
