@@ -157,6 +157,14 @@ that does, or the run fails as "needs install". [RUNNER-RESOLVE]
 7.5 An environment's format table decides which formats it starts natively (a system may register `ok` with its
 kernel). [FORMAT-NATIVE-REGISTER]
 
+7.6 A runner is itself a program of a format, which its row states (`on`). Where that is not one the environment starts,
+a runner for it is needed in turn, so a program is started by a **chain** of runners that ends in a format the
+environment starts. The shortest chain must be taken; of chains of one length, one that needs no other kernel. A kernel
+in a machine is a runner as well (chapter 16's `kernel`), whose own format is `ok`. [RUNNER-CHAIN]
+
+7.7 The chain changes nothing of what the program is: it is recorded and shown as the program's, and the chain beside
+it, for whoever asks. Where a link of it is missing, the start is refused with the package that has it. [RUNNER-SHOWN]
+
 ## 8. The root format
 
 8.1 A root (kind `rootfs`) has `/usr` as the mount point of a generation, recorded in `etc/xlings/usr`
@@ -428,7 +436,8 @@ program, what the implementation knows of it, the default; needs add up. A word 
 which source decided must be told when asked. [RUN-DESCRIPTION]
 
 17.4 What a program is must be told from its first bytes, and the kernel is asked first. One that this system does not
-start is refused with what it is and what would start it. [RUN-KIND, RUN-REFUSED]
+start is started by the runners of chapter 7, and the run is the program's; where there is no chain it is refused with
+what it is and what would start it. [RUN-KIND, RUN-RUNNER, RUN-REFUSED]
 
 17.5 The status of a run must be its program's own; 128 and the number of the signal where the program was ended; 125
 where nothing was started; 126 where the file cannot be started; 127 where there is none. [RUN-START]
@@ -454,5 +463,6 @@ control system's settings, hooks and secrets are never taken. [RUN-CONFLICT, RUN
 the run. Whoever waits for it must be told its own status where it ended by itself, else that it went with the run
 (137). [RUN-JOIN]
 
-17.12 The programs that keep the records and the versions may end at any point; runs must go on, and nothing recorded is
-lost. [RUN-MANAGER, RUN-GUARD, RUN-VERSIONS]
+17.12 The programs that keep the records, the versions and the connections between them may end at any point; runs must
+go on, nothing recorded is lost, and the next question must be answered. None of them is left where nothing runs.
+[RUN-SERVICES, RUN-GUARD, RUN-VERSIONS]
