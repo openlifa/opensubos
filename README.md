@@ -10,6 +10,6 @@ each **must**; the cases are in the implementations' requirement ledgers until a
 here.
 
 Implementations: Luban OS's base (`luban-os/base`, `luban.subos`), subos (`luban-os/subos`, chapter 16), xlings
-(`openxlings/xlings`) and Luban (`luban-os/luban`, chapter 17 in its `run/`).
+(`openxlings/xlings`) and Luban (`luban-os/luban`, chapter 17).
 
 The text is under [`LICENSE-SPEC`](LICENSE-SPEC); code, when there is some, under [`LICENSE`](LICENSE).
