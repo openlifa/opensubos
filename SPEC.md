@@ -455,7 +455,9 @@ message says of its sender changes nothing. An agent with a name has one run at 
 
 17.9 A run on a **branch** must have the project as it is at that moment, uncommitted changes included, and the project
 must stay as it is. What the run changed waits until whoever asked for the run takes it or drops it. A run must not
-decide on its own changes. [RUN-BRANCH, RUN-TAKE, RUN-DROP]
+decide on its own changes. A branch is dropped without a word only where nothing on it changed, where it could not be
+made, or where the environment keeps no changes; nothing is decided while another run works on it. [RUN-BRANCH, RUN-TAKE,
+RUN-DROP]
 
 17.10 Taking must join what changed on both sides, and say what does not join before anything is written. A version
 control system's settings, hooks and secrets are never taken. [RUN-CONFLICT, RUN-TAKE]
