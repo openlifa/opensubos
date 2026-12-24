@@ -361,8 +361,11 @@ that is missing, before it starts a program there. What is held otherwise than t
 16.7 A program must find a directory at the name its place states, by whatever call it opens files. Where no name can be
 shown, the start is refused unless whoever asks accepts that the directory is found elsewhere. [SUBOS-BRANCH]
 
-16.8 In a place, nothing hidden must be there, and nothing read-only must be written. The absence of a hidden name is
-never reported as its removal. [SUBOS-PLACES-AS-STATED]
+16.8 In a place, nothing hidden must be there, and nothing read-only must be written. Both are lists of names: one part is
+meant wherever it stands in the place, several are read from its top, `*` stands for any letters of a part and `?` for
+one. A list that reads like more than that (`!`, `**`, `[`, `{`), or whose place cannot be held to it, must be refused:
+it would hide nothing, and say that it does. The absence of a hidden name is never reported as its removal, also not
+by a version control system. [SUBOS-PLACES-AS-STATED, SUBOS-DEFINITION-PROBLEMS, RUN-TAKE]
 
 16.9 A program whose boundary is the kernel's must find no other file, reach no listener and neither see nor end a
 program outside. [SUBOS-CONFINED]
@@ -460,7 +463,8 @@ made, or where the environment keeps no changes; nothing is decided while anothe
 RUN-DROP]
 
 17.10 Taking must join what changed on both sides, and say what does not join before anything is written. A version
-control system's settings, hooks and secrets are never taken. [RUN-CONFLICT, RUN-TAKE]
+control system's settings, hooks and secrets are never taken, nor is a change of what was hidden or only to be read,
+whether by file or by commit. [RUN-CONFLICT, RUN-TAKE]
 
 17.11 A program started beside those of a run that goes on (`in` with its number) is no run of its own, and ends with
 the run. Whoever waits for it must be told its own status where it ended by itself, else that it went with the run
