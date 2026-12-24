@@ -477,4 +477,5 @@ go on, nothing recorded is lost, and the next question must be answered. None of
 17.13 What a run wrote must not decide what a run is given, or what the programs of the system do outside of it. In a
 directory that a run may write in, those must open a name from directory to directory and follow no link, also one that is
 put there while they work. A repository that lies elsewhere is given with a project only where it says itself that the
-project is a working tree of its. [RUN-NEVER-MORE, RUN-PROJECT]
+project is a working tree of its. A program that a project's repository names, in its settings or as a hook, must not be
+started outside of a run so that the run can start or what it changed can be shown. [RUN-NEVER-MORE, RUN-PROJECT]
