@@ -371,7 +371,8 @@ program outside. [SUBOS-CONFINED]
 
 16.11 **Never wider.** An environment asked for inside another must be refused when it has a place, a way to write, a
 host, a tool, a device, a time or a size that the outer one does not have, or shows what the outer one hides. What is
-not stated is the outer one's. Names are compared as the file system that is least strict about them would.
+not stated is the outer one's. What the outer one hides or only reads is so under every name the least strict file system
+takes for it; that the inner one hides or only reads it too counts by the name as the strictest reads it.
 [SUBOS-NEVER-WIDER]
 
 16.12 With another kernel an environment is two, each made in the ordinary way: the outer one holds the program that
