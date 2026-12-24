@@ -473,3 +473,8 @@ the run. Whoever waits for it must be told its own status where it ended by itse
 17.12 The programs that keep the records, the versions and the connections between them may end at any point; runs must
 go on, nothing recorded is lost, and the next question must be answered. None of them is left where nothing runs.
 [RUN-SERVICES, RUN-GUARD, RUN-VERSIONS]
+
+17.13 What a run wrote must not decide what a run is given, or what the programs of the system do outside of it. In a
+directory that a run may write in, those must open a name from directory to directory and follow no link, also one that is
+put there while they work. A repository that lies elsewhere is given with a project only where it says itself that the
+project is a working tree of its. [RUN-NEVER-MORE, RUN-PROJECT]
