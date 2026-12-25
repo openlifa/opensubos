@@ -1,8 +1,8 @@
 # opensubos Specification, version 0.1 (draft)
 
 > Status: draft. Owner: OpenLifa (`openlifa/opensubos`). Implementations: Luban OS's base (`luban.subos`, the
-> instance model, the root format and the sandbox), xlings (interface A, the content table, scope and records) and
-> Luban (interface B, the presenters). The specification names no implementation; this paragraph is not part of it.
+> instance model, the root format and the sandbox), xlings (interface A, the content table, scope and records),
+> Luban (interface B, the presenters, chapter 17) and subos (`luban.subos-core`, chapter 16). The specification names no implementation; this paragraph is not part of it.
 
 ## 0. How to read this
 
@@ -156,6 +156,14 @@ that does, or the run fails as "needs install". [RUNNER-RESOLVE]
 
 7.5 An environment's format table decides which formats it starts natively (a system may register `ok` with its
 kernel). [FORMAT-NATIVE-REGISTER]
+
+7.6 A runner is itself a program of a format, which its row states (`on`). Where that is not one the environment starts,
+a runner for it is needed in turn, so a program is started by a **chain** of runners that ends in a format the
+environment starts. The shortest chain must be taken; of chains of one length, one that needs no other kernel. A kernel
+in a machine is a runner as well (chapter 16's `kernel`), whose own format is `ok`. [RUNNER-CHAIN]
+
+7.7 The chain changes nothing of what the program is: it is recorded and shown as the program's, and the chain beside
+it, for whoever asks. Where a link of it is missing, the start is refused with the package that has it. [RUNNER-SHOWN]
 
 ## 8. The root format
 
@@ -312,3 +320,162 @@ to get it (`env.isolation_unavailable`). It must not run unconfined. [ENV-SANDBO
 
 The device profile a machine presents and the execution-context interface its back ends implement are openhal
 part two.
+
+## 16. An environment as data
+
+16.1 The **definition** of an environment is data. It states what is there, how strong the boundary is, and what
+becomes of what was changed; it names no program, no actor and no system. Making one starts nothing and opens nothing.
+
+16.2 What is there:
+
+| Word | Meaning |
+|---|---|
+| `kernel` | the one it is made in, or another (`linux`): a machine, chapter 15 |
+| places | directories, each at a path from a root, given for reading or for writing. Parts of a written place may be **read-only** and names in it may be **hidden** |
+| network | `all`; `named`, the hosts by name; `none` |
+| `tools` | packages of the content owner, found before any other program |
+| `devices` | devices by name (openhal) |
+| variables | the names passed besides those every environment has |
+
+16.3 The boundary (**isolation**) is one of three: `agreed`, held by nothing; `kernel`, held by the kernel it shares;
+`separate`, a kernel of its own. Limits of memory, processors and time stand beside it.
+
+16.4 A definition that cannot be meant must be refused before anything is started, with every problem in it, each
+where it is. [SUBOS-DEFINITION-PROBLEMS]
+
+16.5 **Presets.** An implementation must provide these five as definitions, without directories of their own:
+[SUBOS-PRESETS]
+
+| Preset | Found | Boundary | What is changed |
+|---|---|---|---|
+| `direct` | all that its maker finds | agreed | at once |
+| `branch` | the same, with a branch in the place of each directory named | agreed | in the branch |
+| `confined` | only the places | kernel | in the places |
+| `system` | only the places, one of them at `/` | kernel | stays |
+| `machine` | another kernel | separate | stays |
+
+16.6 An implementation must say how it holds an environment with what the kernel abstraction claims, or everything
+that is missing, before it starts a program there. What is held otherwise than the definition reads must be said.
+[SUBOS-PLAN-COMPLETE]
+
+16.7 A program must find a directory at the name its place states, by whatever call it opens files. Where no name can be
+shown, the start is refused unless whoever asks accepts that the directory is found elsewhere. [SUBOS-BRANCH]
+
+16.8 In a place, nothing hidden must be there, and nothing read-only must be written. Both are lists of names: one part is
+meant wherever it stands in the place, several are read from its top, `*` stands for any letters of a part and `?` for
+one. A list that reads like more than that (`!`, `**`, `[`, `{`), or whose place cannot be held to it, must be refused:
+it would hide nothing, and say that it does. The absence of a hidden name is never reported as its removal, also not
+by a version control system. [SUBOS-PLACES-AS-STATED, SUBOS-DEFINITION-PROBLEMS, RUN-TAKE]
+
+16.9 A program whose boundary is the kernel's must find no other file, reach no listener and neither see nor end a
+program outside. [SUBOS-CONFINED]
+
+16.10 A network must be cut as far as it is stated, or the start refused. [SUBOS-NETWORK]
+
+16.11 **Never wider.** An environment asked for inside another must be refused when it has a place, a way to write, a
+host, a tool, a device, a time or a size that the outer one does not have, or shows what the outer one hides. What is
+not stated is the outer one's. What the outer one hides or only reads is so under every name the least strict file system
+takes for it; that the inner one hides or only reads it too counts by the name as the strictest reads it.
+[SUBOS-NEVER-WIDER]
+
+16.12 With another kernel an environment is two, each made in the ordinary way: the outer one holds the program that
+runs the machine, with the same places and no network; the inner one is the definition itself, made inside.
+[SUBOS-MACHINE-LAYERS]
+
+16.13 The program of a start and what it starts are one **unit**. It must be possible to ask its program to end, to end
+all of it, to hold all of it still and let it go on, and to say who is in it; an implementation must say of each unit
+whether a program can leave it. [SUBOS-UNIT-STOP, SUBOS-UNIT-PAUSE, SUBOS-UNIT-MEMBERS, SUBOS-UNIT-KEPT]
+
+16.14 Where a program that is no image is to start one, an implementation that claims it must let it be started as any
+other program is, in this environment alone. [SUBOS-IMAGES]
+
+16.15 **As a file** a definition is TOML:
+
+```toml
+like = "confined"                              # the definition it begins from; confined where nothing is said
+
+[has]
+kernel    = "linux"                            # not written: the kernel it is made in
+files     = [{ at = "~/notes" },               # read
+             { at = "~/data", apart = true },  # written, and what is written goes with the environment
+             { at = "~/out", write = true },
+             { at = "project", hide = ["keys"], read_only = ["docs"] }]
+connect   = ["packages", "api.example.org"]    # hosts, names of groups of them, or "all"
+tools     = ["xim:git"]
+devices   = []
+variables = ["DEPLOY_TOKEN"]
+copies    = ["~/.npmrc"]                       # files its own home begins with
+base      = "host"                             # `none`: without the directories of the system
+
+[bounds]
+isolation = "kernel"
+memory    = "8G"
+processors = 4
+time      = "2h"
+
+[keeps]                                        # what of it stays when it has ended
+```
+
+A word that is not known, or a value that cannot be read, must be refused with its line. [RUN-DEFINITION]
+
+## 17. A run
+
+17.1 A **run** is one start of a program by a description of how: the environment, the files, the actor. It ends when no
+program of its unit is left, and not before.
+
+17.2 The description, in a file as on a command line:
+
+| Word | Meaning | Where it is not written |
+|---|---|---|
+| `program` | the file and its arguments | — |
+| `in` | the environment: a preset, a name, a file, or the number of a run that goes on | `direct` for a command, `branch` for an agent |
+| `files` | `project` or `branch` | the environment's |
+| `as`, `agent` | the agent it is, by name, or a new one | whoever asks |
+| `detached` | it goes on without whoever asked | it does not |
+| `memory`, `time` | limits, beside the environment's | the environment's |
+| `[needs]` | what the program needs of its environment, in the words of `[has]` | nothing |
+
+17.3 Each word is decided by the first that says it: the command line, a file that is given, the person's word for the
+program, what the implementation knows of it, the default; needs add up. A word that is not known must be refused, and
+which source decided must be told when asked. [RUN-DESCRIPTION]
+
+17.4 What a program is must be told from its first bytes, and the kernel is asked first. One that this system does not
+start is started by the runners of chapter 7, and the run is the program's; where there is no chain it is refused with
+what it is and what would start it. [RUN-KIND, RUN-RUNNER, RUN-REFUSED]
+
+17.5 The status of a run must be its program's own; 128 and the number of the signal where the program was ended; 125
+where nothing was started; 126 where the file cannot be started; 127 where there is none. [RUN-START]
+
+17.6 A record of a run must be written before its program starts, and how it ended by whoever saw it. A number is given
+once. The states are `preparing`, `running`, `paused`, `stopping`, `ended` and `lost`; a run of which it cannot be told
+whether a program is left is `lost`, and must not be taken for ended. [RUN-RECORD, RUN-STATES, RUN-LOST]
+
+17.7 **Who a program is** must be decided by the way it asks: each run is given a name of its own to ask by, and what a
+message says of its sender changes nothing. An agent with a name has one run at a time. [RUN-IDENTITY]
+
+17.8 A run asked for in a run is beneath it. Stopping and holding still reach what is beneath, and chapter 16's
+"never wider" holds between the two. [RUN-PARENT, RUN-NEVER-MORE]
+
+17.9 A run on a **branch** must have the project as it is at that moment, uncommitted changes included, and the project
+must stay as it is. What the run changed waits until whoever asked for the run takes it or drops it. A run must not
+decide on its own changes. A branch is dropped without a word only where nothing on it changed, where it could not be
+made, or where the environment keeps no changes; nothing is decided while another run works on it. [RUN-BRANCH, RUN-TAKE,
+RUN-DROP]
+
+17.10 Taking must join what changed on both sides, and say what does not join before anything is written. A version
+control system's settings, hooks and secrets are never taken, nor is a change of what was hidden or only to be read,
+whether by file or by commit. [RUN-CONFLICT, RUN-TAKE]
+
+17.11 A program started beside those of a run that goes on (`in` with its number) is no run of its own, and ends with
+the run. Whoever waits for it must be told its own status where it ended by itself, else that it went with the run
+(137). [RUN-JOIN]
+
+17.12 The programs that keep the records, the versions and the connections between them may end at any point; runs must
+go on, nothing recorded is lost, and the next question must be answered. None of them is left where nothing runs.
+[RUN-SERVICES, RUN-GUARD, RUN-VERSIONS]
+
+17.13 What a run wrote must not decide what a run is given, or what the programs of the system do outside of it. In a
+directory that a run may write in, those must open a name from directory to directory and follow no link, also one that is
+put there while they work. A repository that lies elsewhere is given with a project only where it says itself that the
+project is a working tree of its. A program that a project's repository names, in its settings or as a hook, must not be
+started outside of a run so that the run can start or what it changed can be shown. [RUN-NEVER-MORE, RUN-PROJECT]
