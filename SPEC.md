@@ -49,17 +49,19 @@ supports. [VIEW-KERNEL-EQ]
 
 ## 2. The instance directory
 
-2.1 An instance is one directory. Its files belong either to the content's side or to the environment's side:
+2.1 An instance has two directories in its home: its own, `<home>/subos/<name>/`, and its configuration's,
+`<home>/config/subos/<name>/`. A program started in the instance must not be able to write the second: it says how the
+instance is held. Their files belong either to the content's side or to the environment's side:
 
-| File | Side | Schema |
-|---|---|---|
-| `xlings.toml` (optional) | declaration (a person) | chapter 11 |
-| `.xlings.json` | content: selections and records | chapter 10 |
-| `instance.json` | environment: kind, presenter, creation facts | `schema` |
-| `policy.json` | environment: the policy | chapter 4 |
-| `content/` | content: the generations of its table | 3.5 |
-| `usr`, `etc` | content: what its packages place into the system | |
-| `root`, `root.gen/`, `rootfs/`, `generations/` | environment: a root's generations and its tree (kind `rootfs`) | 8.4 |
+| File | Directory | Side | Schema |
+|---|---|---|---|
+| `xlings.toml` (optional) | own | declaration (a person) | chapter 11 |
+| `.xlings.json` | own | content: selections and records | chapter 10 |
+| `content/` | own | content: the generations of its table | 3.5 |
+| `usr`, `etc` | own | content: what its packages place into the system | |
+| `root`, `root.gen/`, `rootfs/`, `generations/` | own | environment: a root's generations and its tree (kind `rootfs`) | 8.4 |
+| `instance.json` | configuration's | environment: kind, presenter, creation facts | `schema` |
+| `policy.json` | configuration's | environment: the policy | chapter 4 |
 
 2.2 Each side writes only its own files. A reader of the other side's file must refuse a newer `schema` and name the
 program to upgrade. [SHARED-FORMAT-SCHEMA]
@@ -229,6 +231,10 @@ it, for whoever asks. Where a link of it is missing, the start is refused with t
 | `root.gen/<n>/generation.json` | `number`, `created`, `reason`, `links` (how many) and `conflicts` |
 | `rootfs/` | `/`: what is the root's own, with `/usr` as a mount point |
 | `generations/<n>.content.json` | `content`: the generation of the content table that the root's generation `n` was made from |
+
+Two of them say how far a root has come: where `rootfs/` is, a system has been made; where `root` leads to a
+`root.gen/<n>` that has its `usr`, there is a generation to enter. A reader must go by these and not by the instance's
+record, which says what the instance is and not how far it has been made.
 
 8.5 A generation of a root must not change once `root` can lead to it. A reader must follow `root` once and use the
 directory it led to for as long as it reads. `root` is replaced in one step, by the presenter, and by an owner that
