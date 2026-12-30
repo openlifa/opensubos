@@ -57,7 +57,9 @@ supports. [VIEW-KERNEL-EQ]
 | `.xlings.json` | content: selections and records | chapter 10 |
 | `instance.json` | environment: kind, presenter, creation facts | `schema` |
 | `policy.json` | environment: the policy | chapter 4 |
-| `usr`, `etc`, `generations/` | environment: a root's tree (kind `rootfs`) | chapter 8 |
+| `content/` | content: the generations of its table | 3.5 |
+| `usr`, `etc` | content: what its packages place into the system | |
+| `root`, `root.gen/`, `rootfs/`, `generations/` | environment: a root's generations and its tree (kind `rootfs`) | 8.4 |
 
 2.2 Each side writes only its own files. A reader of the other side's file must refuse a newer `schema` and name the
 program to upgrade. [SHARED-FORMAT-SCHEMA]
@@ -87,14 +89,15 @@ key. [SCOPE-PIN-PRECEDENCE]
 | library, header, file | `identity`, `src` (relative to the payload root), `dst` (relative to the root: `usr/`, `etc/` or `share/`) |
 | variable | `name`, `op` (`set`, `prepend`), `value`, `source` (`user`, `package`) |
 
-3.3 A **generation** is a content table with an integer number that only rises. A presenter is given a generation;
+3.3 A **generation** is a content table with an integer number that only rises: the next one is after every generation
+there is, not after the one in effect. A generation must not change once it is written. A presenter is given a generation;
 a failed presentation must leave the previous generation in effect. [PRESENT-KEEPS-PREVIOUS]
 
 3.4 Derived state (shims, a root's `/usr`, cached tables) must not take part in deciding what is in effect; it may
 be rebuilt from declarations, selections and the store at any time. [DERIVED-REBUILD]
 
 3.5 **The file.** A generation is one JSON object, kept in the instance directory as `content/<generation>.json`;
-`content/current` holds the number in effect. A file whose `schema` is not 1 must be refused. A reader must refuse a
+`content/current` holds the number in effect: the one the next change starts from. A file whose `schema` is not 1 must be refused. A reader must refuse a
 table that it cannot present before anything is written, with everything that is wrong in it, and must leave alone a
 field it does not know. [CONTENT-TABLE-FORMAT, PRESENT-IN-PROCESS]
 
@@ -105,7 +108,8 @@ field it does not know. [CONTENT-TABLE-FORMAT, PRESENT-IN-PROCESS]
 | `scope` | string | `home:<instance>` |
 | `presenter` | string | the presenter the table was written for (2.4) |
 | `programs` | object | by name, `version` and, where it is known, the payload's `path` |
-| `workspace` | object | the scope's own record of its packages: what a restore of this generation writes back. It is the content owner's, and nobody else reads it |
+| `workspace` | object | the scope's own record of its packages and their versions: what a restore of this generation writes back. It is the content owner's, and nobody else reads it |
+| `facts` | object, may be absent | the rest of that record: what was configured, and on what it relied. Restored with `workspace`; the content owner's likewise |
 | `links` | object | what a root's `/usr` is made of (below) |
 | `view` | object, of a `rootfs` alone | what of the homes a process in the root sees (below) |
 
@@ -214,6 +218,26 @@ it, for whoever asks. Where a link of it is missing, the start is refused with t
 `group`, `hosts`, the loader cache) and checked by one function. [ROOT-CHECK]
 
 8.3 `boot.json` names the default, fallback and trial boot entries; it has a `schema`. [ROOT-BOOT-JSON]
+
+8.4 **What a presentation leaves** in the instance directory is all that whoever enters the root needs: [ROOT-GEN-ATOMIC]
+
+| Name | What it is |
+|---|---|
+| `root` | a link to `root.gen/<n>`, the root's generation in effect |
+| `root.gen/<n>/usr` | what `/usr` is in it |
+| `root.gen/<n>/mounts.tsv` | the directories a package has whole: for each a line with `usr/<directory>`, a tab, and the directory that is shown there, by its path in the root. Absent where there is none |
+| `root.gen/<n>/generation.json` | `number`, `created`, `reason`, `links` (how many) and `conflicts` |
+| `rootfs/` | `/`: what is the root's own, with `/usr` as a mount point |
+| `generations/<n>.content.json` | `content`: the generation of the content table that the root's generation `n` was made from |
+
+8.5 A generation of a root must not change once `root` can lead to it. A reader must follow `root` once and use the
+directory it led to for as long as it reads. `root` is replaced in one step, by the presenter, and by an owner that
+enters the root itself (2.5) when it goes back to an earlier generation; nobody else may write it. [ROOT-GEN-ATOMIC]
+
+8.6 The generations of a root and those of its content are two counts: a change that leaves `/usr` as it was makes one of
+the content alone. Going back is going back in both: `root` first, then the content's generation that 8.4's record names,
+which the content's owner restores. Where `root` and `content/current` do not agree by that record, going back was cut
+short; it must be possible to ask for it again. The next change presents what the content says. [ROOT-ROLLBACK]
 
 ## 9. Scope
 
