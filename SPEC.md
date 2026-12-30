@@ -49,15 +49,19 @@ supports. [VIEW-KERNEL-EQ]
 
 ## 2. The instance directory
 
-2.1 An instance is one directory. Its files belong either to the content's side or to the environment's side:
+2.1 An instance has two directories in its home: its own, `<home>/subos/<name>/`, and its configuration's,
+`<home>/config/subos/<name>/`. A program started in the instance must not be able to write the second: it says how the
+instance is held. Their files belong either to the content's side or to the environment's side:
 
-| File | Side | Schema |
-|---|---|---|
-| `xlings.toml` (optional) | declaration (a person) | chapter 11 |
-| `.xlings.json` | content: selections and records | chapter 10 |
-| `instance.json` | environment: kind, presenter, creation facts | `schema` |
-| `policy.json` | environment: the policy | chapter 4 |
-| `usr`, `etc`, `generations/` | environment: a root's tree (kind `rootfs`) | chapter 8 |
+| File | Directory | Side | Schema |
+|---|---|---|---|
+| `xlings.toml` (optional) | own | declaration (a person) | chapter 11 |
+| `.xlings.json` | own | content: selections and records | chapter 10 |
+| `content/` | own | content: the generations of its table | 3.5 |
+| `usr`, `etc` | own | content: what its packages place into the system | |
+| `root`, `root.gen/`, `rootfs/`, `generations/` | own | environment: a root's generations and its tree (kind `rootfs`) | 8.4 |
+| `instance.json` | configuration's | environment: kind, presenter, creation facts | `schema` |
+| `policy.json` | configuration's | environment: the policy | chapter 4 |
 
 2.2 Each side writes only its own files. A reader of the other side's file must refuse a newer `schema` and name the
 program to upgrade. [SHARED-FORMAT-SCHEMA]
@@ -67,6 +71,11 @@ state (payloads, shims, generations, registrations) may be rebuilt by any flow. 
 
 2.4 `instance.json` names the **presenter**: `overlay` (the content owner writes shims itself) or the name of a
 presenter a package declares (chapter 6, interface B). The record must not contain a command. [PRESENTER-BY-NAME]
+
+2.5 `instance.json` names in `enters` who starts programs in the instance. `"enters": "owner"` says that its owner
+does, by means of its own: whoever changes its content must not ask whether it could enter it, and must answer a request
+to do so with the owner's command. Without the key it is the content's side; any other value must be refused.
+[SUBOS-ENTERED-BY]
 
 ## 3. The content table
 
@@ -82,11 +91,48 @@ key. [SCOPE-PIN-PRECEDENCE]
 | library, header, file | `identity`, `src` (relative to the payload root), `dst` (relative to the root: `usr/`, `etc/` or `share/`) |
 | variable | `name`, `op` (`set`, `prepend`), `value`, `source` (`user`, `package`) |
 
-3.3 A **generation** is a content table with an integer number that only rises. A presenter is given a generation;
+3.3 A **generation** is a content table with an integer number that only rises: the next one is after every generation
+there is, not after the one in effect. A generation must not change once it is written. A presenter is given a generation;
 a failed presentation must leave the previous generation in effect. [PRESENT-KEEPS-PREVIOUS]
 
 3.4 Derived state (shims, a root's `/usr`, cached tables) must not take part in deciding what is in effect; it may
 be rebuilt from declarations, selections and the store at any time. [DERIVED-REBUILD]
+
+3.5 **The file.** A generation is one JSON object, kept in the instance directory as `content/<generation>.json`;
+`content/current` holds the number in effect: the one the next change starts from. A file whose `schema` is not 1 must be refused. A reader must refuse a
+table that it cannot present before anything is written, with everything that is wrong in it, and must leave alone a
+field it does not know. [CONTENT-TABLE-FORMAT, PRESENT-IN-PROCESS]
+
+| Field | Type | What it holds |
+|---|---|---|
+| `schema` | integer | 1 |
+| `generation` | integer from 1 | the generation's number |
+| `scope` | string | `home:<instance>` |
+| `presenter` | string | the presenter the table was written for (2.4) |
+| `programs` | object | by name, `version` and, where it is known, the payload's `path` |
+| `workspace` | object | the scope's own record of its packages and their versions: what a restore of this generation writes back. It is the content owner's, and nobody else reads it |
+| `facts` | object, may be absent | the rest of that record: what was configured, and on what it relied. Restored with `workspace`; the content owner's likewise |
+| `links` | object | what a root's `/usr` is made of (below) |
+| `view` | object, of a `rootfs` alone | what of the homes a process in the root sees (below) |
+
+`links` has `programs` and `libraries`, lists of `{name, target}`; `payloads`, a list of the active packages' payload
+roots, in order; `runtime`, a list of `{path, target}`; and `sysroot_usr`, `sysroot_lib` and `sysroot_share`, directories.
+All of them must be there, empty where there is nothing. Of two that claim one name, the first of `programs`,
+`libraries`, `payloads` and the directories is taken.
+
+`view` has `schema` (1), `scope`, `instance`, `stage` (a directory for what is made while the view lasts), `skeleton` (the
+directories every home has), `homes`, `mounts` (`{source, destination}`), `owner` (the scope it was planned for) and
+`steps`, carried out in their order. Each step names its `home`:
+
+| `op` | Its fields | What it does |
+|---|---|---|
+| `bind` | `source`, `destination` | shows a file or directory, for reading |
+| `document` | `destination`, `value` | shows a file that holds `value` |
+| `link` | `path`, `target` | a link in the home |
+| `instance` | `destination` | the instance, with the generation in effect as its `/usr` |
+
+3.6 Whether a generation can be presented must not depend on whether the instance can be entered there: what presenting
+writes, the cache of the libraries a loader finds included, is written from the table. [PRESENT-IN-PROCESS, ROOT-LDCACHE]
 
 ## 4. Policy
 
@@ -174,6 +220,30 @@ it, for whoever asks. Where a link of it is missing, the start is refused with t
 `group`, `hosts`, the loader cache) and checked by one function. [ROOT-CHECK]
 
 8.3 `boot.json` names the default, fallback and trial boot entries; it has a `schema`. [ROOT-BOOT-JSON]
+
+8.4 **What a presentation leaves** in the instance directory is all that whoever enters the root needs: [ROOT-GEN-ATOMIC]
+
+| Name | What it is |
+|---|---|
+| `root` | a link to `root.gen/<n>`, the root's generation in effect |
+| `root.gen/<n>/usr` | what `/usr` is in it |
+| `root.gen/<n>/mounts.tsv` | the directories a package has whole: for each a line with `usr/<directory>`, a tab, and the directory that is shown there, by its path in the root. Absent where there is none |
+| `root.gen/<n>/generation.json` | `number`, `created`, `reason`, `links` (how many) and `conflicts` |
+| `rootfs/` | `/`: what is the root's own, with `/usr` as a mount point |
+| `generations/<n>.content.json` | `content`: the generation of the content table that the root's generation `n` was made from |
+
+Two of them say how far a root has come: where `rootfs/` is, a system has been made; where `root` leads to a
+`root.gen/<n>` that has its `usr`, there is a generation to enter. A reader must go by these and not by the instance's
+record, which says what the instance is and not how far it has been made.
+
+8.5 A generation of a root must not change once `root` can lead to it. A reader must follow `root` once and use the
+directory it led to for as long as it reads. `root` is replaced in one step, by the presenter, and by an owner that
+enters the root itself (2.5) when it goes back to an earlier generation; nobody else may write it. [ROOT-GEN-ATOMIC]
+
+8.6 The generations of a root and those of its content are two counts: a change that leaves `/usr` as it was makes one of
+the content alone. Going back is going back in both: `root` first, then the content's generation that 8.4's record names,
+which the content's owner restores. Where `root` and `content/current` do not agree by that record, going back was cut
+short; it must be possible to ask for it again. The next change presents what the content says. [ROOT-ROLLBACK]
 
 ## 9. Scope
 
@@ -338,7 +408,9 @@ becomes of what was changed; it names no program, no actor and no system. Making
 | variables | the names passed besides those every environment has |
 
 16.3 The boundary (**isolation**) is one of three: `agreed`, held by nothing; `kernel`, held by the kernel it shares;
-`separate`, a kernel of its own. Limits of memory, processors and time stand beside it.
+`separate`, a kernel of its own. Limits of memory, processors and time stand beside it. An implementation must say the
+word of an environment as it is held there, and the stronger one only where all of it holds: an environment of which the
+kernel holds a part is `agreed`, with that part named. [SUBOS-BOUNDARY-SAID]
 
 16.4 A definition that cannot be meant must be refused before anything is started, with every problem in it, each
 where it is. [SUBOS-DEFINITION-PROBLEMS]
