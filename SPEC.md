@@ -68,6 +68,11 @@ state (payloads, shims, generations, registrations) may be rebuilt by any flow. 
 2.4 `instance.json` names the **presenter**: `overlay` (the content owner writes shims itself) or the name of a
 presenter a package declares (chapter 6, interface B). The record must not contain a command. [PRESENTER-BY-NAME]
 
+2.5 `instance.json` names in `enters` who starts programs in the instance. `"enters": "owner"` says that its owner
+does, by means of its own: whoever changes its content must not ask whether it could enter it, and must answer a request
+to do so with the owner's command. Without the key it is the content's side; any other value must be refused.
+[SUBOS-ENTERED-BY]
+
 ## 3. The content table
 
 3.1 The **content table** of a scope is a versioned map from logical paths to payloads, plus variables, composed by
@@ -87,6 +92,41 @@ a failed presentation must leave the previous generation in effect. [PRESENT-KEE
 
 3.4 Derived state (shims, a root's `/usr`, cached tables) must not take part in deciding what is in effect; it may
 be rebuilt from declarations, selections and the store at any time. [DERIVED-REBUILD]
+
+3.5 **The file.** A generation is one JSON object, kept in the instance directory as `content/<generation>.json`;
+`content/current` holds the number in effect. A file whose `schema` is not 1 must be refused. A reader must refuse a
+table that it cannot present before anything is written, with everything that is wrong in it, and must leave alone a
+field it does not know. [CONTENT-TABLE-FORMAT, PRESENT-IN-PROCESS]
+
+| Field | Type | What it holds |
+|---|---|---|
+| `schema` | integer | 1 |
+| `generation` | integer from 1 | the generation's number |
+| `scope` | string | `home:<instance>` |
+| `presenter` | string | the presenter the table was written for (2.4) |
+| `programs` | object | by name, `version` and, where it is known, the payload's `path` |
+| `workspace` | object | the scope's own record of its packages: what a restore of this generation writes back. It is the content owner's, and nobody else reads it |
+| `links` | object | what a root's `/usr` is made of (below) |
+| `view` | object, of a `rootfs` alone | what of the homes a process in the root sees (below) |
+
+`links` has `programs` and `libraries`, lists of `{name, target}`; `payloads`, a list of the active packages' payload
+roots, in order; `runtime`, a list of `{path, target}`; and `sysroot_usr`, `sysroot_lib` and `sysroot_share`, directories.
+All of them must be there, empty where there is nothing. Of two that claim one name, the first of `programs`,
+`libraries`, `payloads` and the directories is taken.
+
+`view` has `schema` (1), `scope`, `instance`, `stage` (a directory for what is made while the view lasts), `skeleton` (the
+directories every home has), `homes`, `mounts` (`{source, destination}`), `owner` (the scope it was planned for) and
+`steps`, carried out in their order. Each step names its `home`:
+
+| `op` | Its fields | What it does |
+|---|---|---|
+| `bind` | `source`, `destination` | shows a file or directory, for reading |
+| `document` | `destination`, `value` | shows a file that holds `value` |
+| `link` | `path`, `target` | a link in the home |
+| `instance` | `destination` | the instance, with the generation in effect as its `/usr` |
+
+3.6 Whether a generation can be presented must not depend on whether the instance can be entered there: what presenting
+writes, the cache of the libraries a loader finds included, is written from the table. [PRESENT-IN-PROCESS, ROOT-LDCACHE]
 
 ## 4. Policy
 
@@ -338,7 +378,9 @@ becomes of what was changed; it names no program, no actor and no system. Making
 | variables | the names passed besides those every environment has |
 
 16.3 The boundary (**isolation**) is one of three: `agreed`, held by nothing; `kernel`, held by the kernel it shares;
-`separate`, a kernel of its own. Limits of memory, processors and time stand beside it.
+`separate`, a kernel of its own. Limits of memory, processors and time stand beside it. An implementation must say the
+word of an environment as it is held there, and the stronger one only where all of it holds: an environment of which the
+kernel holds a part is `agreed`, with that part named. [SUBOS-BOUNDARY-SAID]
 
 16.4 A definition that cannot be meant must be refused before anything is started, with every problem in it, each
 where it is. [SUBOS-DEFINITION-PROBLEMS]
