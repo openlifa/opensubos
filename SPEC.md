@@ -98,8 +98,10 @@ a failed presentation must leave the previous generation in effect. [PRESENT-KEE
 3.4 Derived state (shims, a root's `/usr`, cached tables) must not take part in deciding what is in effect; it may
 be rebuilt from declarations, selections and the store at any time. [DERIVED-REBUILD]
 
-3.5 **The file.** A generation is one JSON object, kept in the instance directory as `content/<generation>.json`;
-`content/current` holds the number in effect: the one the next change starts from. A file whose `schema` is not 1 must be refused. A reader must refuse a
+3.5 **The file.** A generation is one JSON object. Of an instance that is no root it is kept in the instance directory as
+`content/<generation>.json`, and `content/current` holds the number in effect: the one the next change starts from. Of a
+root it is one of the generation's facts (8.7), and `root` says which is in effect; the two names above are written as well
+for as long as readers of the earlier form are served. A file whose `schema` is not 1 must be refused. A reader must refuse a
 table that it cannot present before anything is written, with everything that is wrong in it, and must leave alone a
 field it does not know. [CONTENT-TABLE-FORMAT, PRESENT-IN-PROCESS]
 
@@ -229,8 +231,13 @@ it, for whoever asks. Where a link of it is missing, the start is refused with t
 | `root.gen/<n>/usr` | what `/usr` is in it |
 | `root.gen/<n>/mounts.tsv` | the directories a package has whole: for each a line with `usr/<directory>`, a tab, and the directory that is shown there, by its path in the root. Absent where there is none |
 | `root.gen/<n>/generation.json` | `number`, `created`, `reason`, `links` (how many) and `conflicts` |
+| `root.gen/.<n>/` | the facts the generation was made from (8.7) |
+| `root.gen/.<n>-prepared/` | a view that is whole and has not been in effect (8.8) |
+| `root.gen/.files/` | files of the views, named by their content (8.9) |
 | `rootfs/` | `/`: what is the root's own, with `/usr` as a mount point |
-| `generations/<n>.content.json` | `content`: the generation of the content table that the root's generation `n` was made from |
+| `generations/<n>.content.json` | of a root made by the earlier form, `content`: the generation of the content table that the root's generation `n` was made from |
+
+A directory `root.gen/<n>` holds the names of this table and no other: a reader may refuse one that has more.
 
 Two of them say how far a root has come: where `rootfs/` is, a system has been made; where `root` leads to a
 `root.gen/<n>` that has its `usr`, there is a generation to enter. A reader must go by these and not by the instance's
@@ -240,10 +247,40 @@ record, which says what the instance is and not how far it has been made.
 directory it led to for as long as it reads. `root` is replaced in one step, by the presenter, and by an owner that
 enters the root itself (2.5) when it goes back to an earlier generation; nobody else may write it. [ROOT-GEN-ATOMIC]
 
-8.6 The generations of a root and those of its content are two counts: a change that leaves `/usr` as it was makes one of
-the content alone. Going back is going back in both: `root` first, then the content's generation that 8.4's record names,
-which the content's owner restores. Where `root` and `content/current` do not agree by that record, going back was cut
-short; it must be possible to ask for it again. The next change presents what the content says. [ROOT-ROLLBACK]
+8.6 **A generation has one number**, the root's, which its content table has too. The next is after every number there is of
+a view, of facts and of a content table, the prepared included. A root made by the earlier form has two counts, joined by
+8.4's record; it is read by that record, and its next generation is of this form. [ROOT-GEN-ONE-NUMBER]
+
+8.7 **The facts** of generation `n` are in `root.gen/.<n>/`:
+
+| File | What it holds |
+|---|---|
+| `content.json` | the content table (chapter 3) |
+| `packages.json` | the content owner's selection: which versions, and what was configured. The content owner's; nobody else reads it |
+| `origin.json` | `base` (the generation it was made from, 0 for the first), `reason`, `asked_by` where another program asked for it, `of`, what the content owner declares it to be (the edition it is of), and `view`, the SHA-256 of the view's `generation.json` |
+
+The content owner may keep more files there. Facts whose `view` is not the digest of the view of their number belong to
+another one: a program of the earlier form took the number. The generation is then read as one of that form.
+**The previous generation** is the `base` of the one in effect, not the number before it, which may have been given up or
+never been in effect: going back several times goes on back. [ROOT-GEN-FACTS]
+
+8.8 **A generation is prepared, then taken.** Preparing makes the facts and the view whole and leaves the one in effect,
+the SubOS's declaration and what programs in the root find as they are. A prepared generation can be read, and a program
+tried in it, by its directory. A change whose content table, selection, `of` and view are those of the one in effect makes
+no generation. Taking names the generation that is expected to be in effect: where another one is, nothing
+is changed and both numbers are answered. It gives the view its number and then replaces `root`, in one step each; what
+follows from the generation (`/etc`, the names of commands, the files of the earlier form) can be done again, and whoever
+next holds the instance does it where it was cut short. An earlier generation is taken in the same way. A prepared one is
+no generation for a reader that lists numbers. [ROOT-GEN-PREPARED, ROOT-ROLLBACK]
+
+8.9 **A view leads to nothing that changes.** A link of a view leads into a payload, or to a file kept by its content; it
+must not lead into a directory of the instance that a later change writes. What the root's `/etc` has from its content is
+found by way of `/usr`, the cache of the loader included, so that a program that is running in the root goes on reading the
+generation it opened. [ROOT-VIEW-FIXED]
+
+8.10 **Who keeps generations.** The one in effect and those marked as kept (`root.gen/kept.json`) must not be removed. Of an
+instance its owner enters (2.5), the content's side removes only what is not whole: the owner alone knows what still runs in
+one. A payload that a generation there is holds must not be removed from the store. [ROOT-GEN-KEPT]
 
 ## 9. Scope
 
