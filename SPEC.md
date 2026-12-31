@@ -267,8 +267,11 @@ never been in effect: going back several times goes on back. [ROOT-GEN-FACTS]
 8.8 **A generation is prepared, then taken.** Preparing makes the facts and the view whole and leaves the one in effect,
 the SubOS's declaration and what programs in the root find as they are. A prepared generation can be read, and a program
 tried in it, by its directory. A change whose content table, selection, `of` and view are those of the one in effect makes
-no generation. Taking names the generation that is expected to be in effect: where another one is, nothing
-is changed and both numbers are answered. It gives the view its number and then replaces `root`, in one step each; what
+no generation. What a file of the view says of the home around the root (the home's other environments, the program that
+keeps it) is no part of this comparison: another environment made beside a root is no change of it. Taking names the
+generation that is expected to be in effect: where another one is, nothing
+is changed and both numbers are answered. The generation taken is the one in effect afterwards: nothing may be made after
+it by the same act. It gives the view its number and then replaces `root`, in one step each; what
 follows from the generation (`/etc`, the names of commands, the files of the earlier form) can be done again, and whoever
 next holds the instance does it where it was cut short. An earlier generation is taken in the same way. A prepared one is
 no generation for a reader that lists numbers. [ROOT-GEN-PREPARED, ROOT-ROLLBACK]
