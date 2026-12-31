@@ -257,7 +257,7 @@ a view, of facts and of a content table, the prepared included. A root made by t
 |---|---|
 | `content.json` | the content table (chapter 3) |
 | `packages.json` | the content owner's selection: which versions, and what was configured. The content owner's; nobody else reads it |
-| `origin.json` | `base` (the generation it was made from, 0 for the first), `reason`, `asked_by` where another program asked for it, and `view`, the SHA-256 of the view's `generation.json` |
+| `origin.json` | `base` (the generation it was made from, 0 for the first), `reason`, `asked_by` where another program asked for it, `of`, what the content owner declares it to be (the edition it is of), and `view`, the SHA-256 of the view's `generation.json` |
 
 The content owner may keep more files there. Facts whose `view` is not the digest of the view of their number belong to
 another one: a program of the earlier form took the number. The generation is then read as one of that form.
@@ -266,7 +266,8 @@ never been in effect: going back several times goes on back. [ROOT-GEN-FACTS]
 
 8.8 **A generation is prepared, then taken.** Preparing makes the facts and the view whole and leaves the one in effect,
 the SubOS's declaration and what programs in the root find as they are. A prepared generation can be read, and a program
-tried in it, by its directory. Taking names the generation that is expected to be in effect: where another one is, nothing
+tried in it, by its directory. A change whose content table, selection, `of` and view are those of the one in effect makes
+no generation. Taking names the generation that is expected to be in effect: where another one is, nothing
 is changed and both numbers are answered. It gives the view its number and then replaces `root`, in one step each; what
 follows from the generation (`/etc`, the names of commands, the files of the earlier form) can be done again, and whoever
 next holds the instance does it where it was cut short. An earlier generation is taken in the same way. A prepared one is
